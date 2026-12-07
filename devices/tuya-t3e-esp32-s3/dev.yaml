@@ -1,0 +1,27 @@
+# =============================================================================
+# DEV CONFIG - Local development entry point (Tuya T3E)
+# =============================================================================
+# Flash with: esphome run dev.yaml
+# =============================================================================
+
+substitutions:
+  cover_art_placeholder_file: "../../common/assets/cover_art_placeholder.svg"
+  name: "espcontrol-tuya-t3e"
+  friendly_name: "EspControl Tuya T3E"
+  espcontrol_component_url: "../.."
+  icon_font_file: "../../common/assets/fonts/espcontrol-icons.ttf"
+  espcontrol_component_ref: "HEAD"
+
+esp32:
+  partitions: "../../common/device/partitions_16mb_card_images.csv"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+packages:
+  espcontrol: !include packages.yaml
+
+web_server:
+  js_url: ""
+  js_include: "../../docs/public/webserver/embedded/www.js"

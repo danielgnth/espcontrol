@@ -1,0 +1,39 @@
+# =============================================================================
+# ESPHOME ENTRY POINT - Tuya T3E (ESP32-S3, 480x480)
+# =============================================================================
+# User-facing config file. Set your device name and WiFi credentials here.
+# The remote package reference pulls in the full device configuration from
+# GitHub. There is no prebuilt firmware for this board, so install and update
+# it by compiling this file in ESPHome.
+# =============================================================================
+
+# ---------------------------------------------------------------------------
+# Device identity
+# ---------------------------------------------------------------------------
+substitutions:
+  name: "your-device-name"
+  friendly_name: "Your Device Name"
+
+# ---------------------------------------------------------------------------
+# WiFi credentials (stored in secrets.yaml)
+# ---------------------------------------------------------------------------
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+# ---------------------------------------------------------------------------
+# Remote package (pulls full config from GitHub)
+# ---------------------------------------------------------------------------
+# While testing, `ref` points at the add-tuya-t3e branch. Change it to `main`
+# (or remove it) once the branch has been merged.
+packages:
+  api_encryption:
+    url: https://github.com/danielgnth/espcontrol/
+    ref: add-tuya-t3e
+    file: common/addon/api_encryption_dynamic.yaml
+    refresh: 1s
+  setup:
+    url: https://github.com/danielgnth/espcontrol/
+    ref: add-tuya-t3e
+    file: devices/tuya-t3e-esp32-s3/packages.yaml
+    refresh: 1s
