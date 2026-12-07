@@ -7,12 +7,17 @@
 # with the 4848S040 so the web UI, layouts and fonts are reused unchanged;
 # only the hardware below differs.
 #
-# Pinout source: https://devices.esphome.io/devices/tuya-t3e-esp32-s3/
-# (board revision v2.4, EU 3-gang). The ESPHome device page notes that relay
-# pins may differ on other board revisions.
-#
-# GPIO19/20 are wired to the onboard Tuya ZT3L Zigbee module UART and are
-# intentionally left unconfigured here.
+# Targets main board "ZIGBEE_4CP_WNB_V2.3" (the revision with a micro-USB
+# socket). Display, touch and backlight pins are shared by all v2 boards:
+#   https://devices.esphome.io/devices/tuya-t3e-esp32-s3/ (v2.4)
+#   openHASP user_setups/esp32s3/gs-t3e.ini (odm-t3e-v2)
+# v2.3 specifics (openHASP discussion #458):
+#   - micro-USB D-/D+ go straight to GPIO19/20 (native USB serial/JTAG)
+#   - relays on the backplate connector: L1 GPIO45, L2 GPIO46,
+#     L3 GPIO44 (shared with RXD0), L4 GPIO43 (shared with TXD0)
+#   - GPIO1/GPIO2 are tied to the Tuya Zigbee module and must stay unused
+# Only L1/L2 are configured (2-gang backplate). v2.4 boards wire the relays
+# and the Zigbee UART differently and need their own pin map.
 # =============================================================================
 
 substitutions:
@@ -161,14 +166,6 @@ esphome:
               },
               [=]() { id(relay_2_push).execute(); },
               [=]() -> bool { return id(relay_2).state; });
-            register_internal_relay(
-              "relay_3", "Relay 3",
-              [=](bool on) {
-                if (on) id(relay_3).turn_on();
-                else id(relay_3).turn_off();
-              },
-              [=]() { id(relay_3_push).execute(); },
-              [=]() -> bool { return id(relay_3).state; });
     - priority: -100
       then:
         - lambda: 'id(screen_rotation_ready) = true;'
@@ -244,11 +241,10 @@ api:
   max_connections: 3
   max_send_queue: 12
 
-# The T3E micro-USB port and the IO0/RX/TX header use UART0 (GPIO43/44).
-# GPIO19/20 (the native USB pins) are wired to the ZT3L Zigbee module, so
-# USB_SERIAL_JTAG must not be used.
+# On v2.3 the micro-USB socket is the ESP32-S3 native USB port, so logs go
+# there. UART0 (GPIO43/44) doubles as the L3/L4 relay lines on this board.
 logger:
-  hardware_uart: UART0
+  hardware_uart: USB_SERIAL_JTAG
 
 wifi:
   use_psram: true
@@ -308,7 +304,7 @@ light:
         - script.execute: display_backlight_handle_state
 
 # ---------------------------------------------------------------------------
-# Built-in relays (T3E EU 3-gang, board v2.4 pinout)
+# Built-in relays (v2.3 backplate L1/L2)
 # ---------------------------------------------------------------------------
 # GPIO45/46 are strapping pins; they are only driven after boot.
 switch:
@@ -342,20 +338,6 @@ switch:
       then:
         - lambda: 'notify_internal_relay_changed("relay_2", false);'
 
-  - platform: gpio
-    name: Relay 3
-    id: relay_3
-    icon: mdi:electric-switch
-    pin:
-      number: GPIO2
-    restore_mode: RESTORE_DEFAULT_OFF
-    on_turn_on:
-      then:
-        - lambda: 'notify_internal_relay_changed("relay_3", true);'
-    on_turn_off:
-      then:
-        - lambda: 'notify_internal_relay_changed("relay_3", false);'
-
 # Momentary relay buttons for push-button/dimmer inputs.
 button:
   - platform: template
@@ -371,13 +353,6 @@ button:
     on_press:
       then:
         - script.execute: relay_2_push
-
-  - platform: template
-    name: Relay 3 Push
-    icon: mdi:gesture-tap-button
-    on_press:
-      then:
-        - script.execute: relay_3_push
 
   - platform: template
     name: Backlight Sweep Test
@@ -520,13 +495,6 @@ script:
       - switch.turn_on: relay_2
       - delay: 200ms
       - switch.turn_off: relay_2
-
-  - id: relay_3_push
-    mode: restart
-    then:
-      - switch.turn_on: relay_3
-      - delay: 200ms
-      - switch.turn_off: relay_3
 
   - id: s3_backlight_sweep_test
     mode: restart
